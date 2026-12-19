@@ -239,7 +239,7 @@ jobs:
 
       - name: SonarQube Scan
         continue-on-error: true  # demo: non-blocking (SONAR_* secrets not configured)
-        uses: SonarSource/sonarqube-scan-action@4d1dc0c91ee400dcf8a6dddf2f705ac36542e304  # v8.4.0
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16  # v8.5.1
         env:
           GITHUB_TOKEN: ${{ github.token }}  # demo: default token instead of missing G_TOKEN secret
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
