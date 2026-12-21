@@ -83,7 +83,7 @@ jobs:
       uses: actions/checkout@v7
 
     - name: Configure AWS credentials (OIDC, no stored keys)
-      uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd  # v6.3.0
+      uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
       with:
         role-to-assume: ${{ vars.AWS_ROLE_ARN }}
         role-session-name: devops-aws-farm-${{ github.run_id }}
@@ -91,7 +91,7 @@ jobs:
 
     - name: Login to Amazon ECR
       id: login-ecr
-      uses: aws-actions/amazon-ecr-login@03f1aad4c6c7ffd436567f42f9384779290529bd  # v2.1.7
+      uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47  # v2.2.1
 
     # Tagged with the commit SHA, never :latest, so every task definition revision names the exact build.
     # The repository uses immutable tags, so a re-run of the same commit reuses the image it already pushed
@@ -121,7 +121,7 @@ jobs:
     # Fails the job if the service does not reach a steady state; with the ECS deployment
     # circuit breaker enabled on the service, ECS also rolls back to the last good revision
     - name: Deploy to Amazon ECS and wait for the service to stabilise
-      uses: aws-actions/amazon-ecs-deploy-task-definition@a00d4d57ac0de1a99b39fe469f3d898d38717c2b  # v2.6.4
+      uses: aws-actions/amazon-ecs-deploy-task-definition@9063232df05ea8445e5f7a43715a5e9b8a5cfa9f  # v2.6.5
       with:
         task-definition: ${{ steps.task-def.outputs.task-definition }}
         cluster: ${{ env.ECS_CLUSTER }}
