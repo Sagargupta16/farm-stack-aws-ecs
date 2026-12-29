@@ -1,88 +1,38 @@
 # CLAUDE.md
 
-> This file stacks on top of the workspace root at `C:\Code\GitHub\`:
-> - Root [`CLAUDE.md`](../../CLAUDE.md) -- voice, rules, routing map, references, skills, slash commands, conventions.
-> - Root [`MEMORY.md`](../../MEMORY.md) -- live facts across repos.
-> - Root [`STATUS.md`](../../STATUS.md) -- live PR/CI/security dashboard.
-> - [`.claude/resources/`](../../.claude/resources/README.md) -- deep reference for collaboration, workflow, git, OSS, debugging, voice.
->
-> Read those first. The guidance below only adds **repo-specific context** -- it does not override anything in the root.
+> Stacks on the workspace root `CLAUDE.md`, which loads by itself. Only what the code does not show.
 
-## Project
+FARM-stack (FastAPI, React, MongoDB) user and blog CRUD app whose real subject is the delivery pipeline around it: Docker image to ECR to ECS through GitHub Actions. A public sample that is not deployed anywhere.
 
-FARM-stack (FastAPI + React + MongoDB) demo app with user and blog CRUD, built to showcase a DevOps pipeline: Docker image -> ECR -> ECS via GitHub Actions.
-
-## Stack
-
-- **Language**: Python 3.11+ (backend), JavaScript (frontend)
-- **Framework**: FastAPI + Uvicorn; React 19 built with Vite 8
-- **Database**: MongoDB Atlas (PyMongo)
-- **Package manager**: pip (`requirements.txt`), npm (`client/package.json`)
-- **Deploy target**: AWS ECS (image in ECR) via manual `deploy.yml` / `main.yml`, both in demo mode behind the `DEPLOY_ENABLED` repo variable. `deploy.yml` has live steps (GitHub OIDC, no AWS keys); `main.yml` keeps its AWS steps commented
-
-## Run
+## Run and check
 
 ```
 pip install -r requirements.txt
-cd client
-npm install
-npm run build            # produces ../client_build
-cd ..
+npm --prefix client install
+npm --prefix client run build       # writes ../client_build, which FastAPI serves at /
 uvicorn main:app --reload --port 8000
-python scripts/seed.py   # demo users and posts (idempotent)
+python scripts/seed.py              # demo users and posts (idempotent)
 ```
 
-Or all-in-one: `docker compose up --build` (starts a `mongo:8.2` service, runs the tests container against it, starts the app on port 8000 only if tests pass).
+Or `docker compose up --build`: starts `mongo:9.0`, runs the tests container against it and starts the app on port 8000 only if they pass. The frontend dev server is `npm run dev` in `client/` (port 3000, proxying `/user`, `/blog` and `/health` to port 8000).
 
-Frontend dev server: `npm run dev` from `client/` (port 3000; Vite proxies `/user`, `/blog` and `/health` to localhost:8000, the client always calls same-origin).
+CI (`ci.yml`, every push and PR) runs `flake8 .`, `pytest tests/ --cov=. --cov-fail-under=80` against a MongoDB container, and the client build. `deploy.yml` has the same coverage gate; `main.yml` runs its tests non-blocking.
 
-README screenshots: `npm run screenshots` from `client/` against a running, seeded app (`BASE_URL` overrides `http://localhost:8000`); writes `assets/screenshots/*.png`.
+## Not visible in the code
 
-README diagrams: orrery specs in `assets/diagrams/*.yaml`, each with its render command in the header (`-f svg --theme both` writes the `-light` and `-dark` SVGs). Change a workflow, `aws/` or the app layering and the matching spec changes with it; `orrery verify <spec>` fails when an `evidence:` line has moved.
-
-## Test
-
-```
-pytest                                    # plain run
-pytest tests/ --cov=. --cov-fail-under=80 # what CI enforces
-```
-
-## Entry points
-
-- `main.py` -- FastAPI app; lifespan creates the unique email index, JSON request-log middleware, includes health/blog/user routers, mounts `client_build/` at `/` when it exists
-- `client/src/` -- React frontend source (Vite)
-
-## Key files
-
-- `routes/` -> `services/` -> `models/` -- API layering (blog + user in each)
-- `config/secrets_parser.py` -- resolves the Mongo connection (`MONGODB_URL` env var first, else `config/secrets.yml`)
-- `config/secrets.yml.example` -- template; copy to `config/secrets.yml` for Atlas credentials
-- `.github/workflows/ci.yml` -- every push/PR: flake8, pytest against a Mongo service container (80% gate), Vite build
-- `.github/workflows/deploy.yml` -- manual: blocking test (Mongo service container) -> OIDC -> build -> ECR push (SHA tag) -> render task def from family -> ECS deploy -> `/health` smoke test
-- `aws/` -- OIDC trust policy, deploy role policy, task definition template, setup and teardown guide (`/docs/` is gitignored, so these live at the root)
-- `routes/health_routes.py` -- `GET /health`, 200 when MongoDB answers a 2s ping, else 503
+- Both AWS workflows (`deploy.yml`, `main.yml`) are manual and in demo mode: the repo has no variables or secrets, so `DEPLOY_ENABLED` is unset (checked 2026-12-29). `deploy.yml` has live steps (GitHub OIDC, no AWS keys); `main.yml` keeps its AWS steps commented. Turning deployment on creates billable AWS resources, so it waits for his ask.
+- CI, `deploy.yml`, `main.yml` and both Dockerfiles install `requirements.lock.txt` with `--require-hashes --only-binary :all:`, not `requirements.txt`. After editing `requirements.txt`, regenerate the lock with the `uv pip compile` command in its header, or CI and the images keep the old pins. The lint tools have their own pair, `requirements-lint.txt` and `requirements-lint.lock.txt`. ESLint, stylelint and Prettier are client devDependencies; never `npm install <pkg>` on the runner.
+- README diagrams are orrery specs in `assets/diagrams/*.yaml`, each with its render command in the header. A change to a workflow, `aws/` or the app layering changes the matching spec, and `orrery verify <spec>` fails when an `evidence:` line has moved.
+- README screenshots: `npm run screenshots` in `client/` against a running, seeded app (`BASE_URL` overrides `http://localhost:8000`).
+- `/docs/` is gitignored, so AWS material lives in `aws/`.
 
 ## Gotchas
 
-- Without `client_build/` the app serves the API only and logs a warning (`/` is 404). `npm run build` in `client/` writes straight to `../client_build` (Vite `outDir`).
-- `get_client()` in `config/secrets_parser.py` is cached: one `MongoClient` per process. The database name is always `blogging`, whatever path `MONGODB_URL` carries.
-- `LOG_FORMAT=json` (set in the Dockerfile) switches to `config/json_formatter.py`; `extra=` fields become JSON keys.
-- Tests drive the app through `TestClient` (needs `httpx`, which starlette now warns should become `httpx2`). Test docs carry a per-run `pytest-xxxx` marker in name/creator and only those are cleaned up -- keep new tests on the `new_user`/`new_blog` fixtures.
-- Mongo connection resolves in order: `MONGODB_URL` env var -> `config/secrets.yml` (gitignored) -> `mongodb://localhost:27017/blogging` fallback. The parser warns on a missing secrets file but never fails.
-- `ci.yml` and `deploy.yml` hard-gate on 80% pytest coverage; `main.yml` runs its tests with `continue-on-error`.
-- `ci.yml`, `deploy.yml`, `main.yml` and both Dockerfiles install `requirements.lock.txt` (hash-locked, generated) with `--require-hashes --only-binary :all:`, not `requirements.txt`. After editing `requirements.txt`, regenerate the lock with the `uv pip compile` command in its header or CI and the images install stale pins. The lint jobs (`ci.yml` backend-lint, `main.yml` linting-and-formatting) install flake8, black and autoflake the same way from `requirements-lint.lock.txt`, generated from `requirements-lint.txt` by the command in its header. ESLint, stylelint and Prettier are client devDependencies; never `npm install <pkg>` on the runner.
-- Images are `python:3.14-slim`, not alpine: pymongo has no musllinux wheel, so wheels-only installs fail on alpine.
-- bcrypt is called directly (passlib was dropped: unmaintained, raises on bcrypt 5). bcrypt rejects passwords over 72 bytes, so `UserIn` validates that and returns 422.
-- `config/secrets.yml` is in `.dockerignore`; containers get the connection from `MONGODB_URL`.
-- Local `.env` and `config/secrets.yml` exist on disk but are gitignored and untracked -- keep it that way.
+- The Mongo connection resolves as `MONGODB_URL`, then `config/secrets.yml`, then `mongodb://localhost:27017/blogging`; a missing secrets file only warns. The database name is always `blogging`, whatever path the URL carries.
+- Test documents carry a per-run `pytest-xxxx` marker and only those are cleaned up, so new tests use the `new_user` and `new_blog` fixtures. Starlette wants `httpx2` for `TestClient` and warns on `httpx`.
+- Keep the Python images on `python:3.14-slim`, not alpine: pymongo publishes no musllinux wheel, so wheels-only installs fail there.
+- bcrypt is called directly (passlib is unmaintained and breaks on bcrypt 5). bcrypt rejects passwords over 72 bytes, so `UserIn` validates that and returns 422.
 
-## Repo-specific rules
+## Rules here
 
-- Uses pip + requirements.txt and npm (not uv/pnpm) -- predates the workspace defaults; keep as-is unless migrating deliberately.
-
-## API routes
-
-- `/health` -- MongoDB ping, 200 or 503
-- `/user`, `/user/{user_id}` -- user CRUD (passwords bcrypt-hashed, email unique: 409 on clash); no login/token endpoint
-- `/blog`, `/blog/{blog_id}` -- blog post CRUD
-- OpenAPI at `/docs` when the server is running.
+- Exception to the pnpm and uv defaults: this repo uses pip with `requirements.txt`, and npm. Keep them unless the migration is the task.
