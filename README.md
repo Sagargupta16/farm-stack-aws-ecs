@@ -1,6 +1,6 @@
-# farm-stack-aws-ecs
+# Container Pipeline
 
-[![CI](https://github.com/Sagargupta16/farm-stack-aws-ecs/actions/workflows/ci.yml/badge.svg)](https://github.com/Sagargupta16/farm-stack-aws-ecs/actions/workflows/ci.yml)
+[![CI](https://github.com/Sagargupta16/container-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/Sagargupta16/container-pipeline/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A FARM-stack app (FastAPI, React 19, MongoDB) packaged as a single Docker image, with GitHub Actions pipelines: lint, test and build on every push and pull request, plus a manually dispatched pipeline that pushes the image to Amazon ECR and rolls an Amazon ECS service (off by default, see demo mode below).
@@ -30,8 +30,8 @@ Captured from a local run with the demo data from `scripts/seed.py` (see [Screen
 One command, no cloud account needed:
 
 ```bash
-git clone https://github.com/Sagargupta16/farm-stack-aws-ecs.git
-cd farm-stack-aws-ecs
+git clone https://github.com/Sagargupta16/container-pipeline.git
+cd container-pipeline
 docker compose up --build
 ```
 
@@ -67,7 +67,7 @@ python scripts/seed.py
 
 ## Overview
 
-farm-stack-aws-ecs is a small user and blog CRUD app whose real subject is the delivery pipeline around it. The React client is built by Vite and served by FastAPI from the same container, so one image covers the whole app and one ECS service runs it. Every push runs `ci.yml` (lint, tests, client build). The manually dispatched AWS pipelines lay out the rest of the path to a stable ECS service: a MongoDB service container for integration tests, keyless AWS access through GitHub OIDC, a SHA-tagged image in ECR, and an ECS rollout that waits for the service to stabilise.
+Container Pipeline is a small user and blog CRUD app whose real subject is the delivery pipeline around it. The React client is built by Vite and served by FastAPI from the same container, so one image covers the whole app and one ECS service runs it. Every push runs `ci.yml` (lint, tests, client build). The manually dispatched AWS pipelines lay out the rest of the path to a stable ECS service: a MongoDB service container for integration tests, keyless AWS access through GitHub OIDC, a SHA-tagged image in ECR, and an ECS rollout that waits for the service to stabilise.
 
 ## Features
 
@@ -102,7 +102,7 @@ The MongoDB connection is resolved in this order: the `MONGODB_URL` environment 
 
 ### AWS deployment
 
-[The pipeline figure at the top](#devops-aws-farm) is `deploy.yml`. It never runs on push. With `DEPLOY_ENABLED` unset it stops after the tests; set it and the AWS variables from [aws/README.md](aws/README.md) and the same run deploys.
+[The pipeline figure at the top](#container-pipeline) is `deploy.yml`. It never runs on push. With `DEPLOY_ENABLED` unset it stops after the tests; set it and the AWS variables from [aws/README.md](aws/README.md) and the same run deploys.
 
 ## CI/CD Pipelines
 
@@ -151,8 +151,8 @@ The two AWS pipelines run in demo mode. They show the full flow without touching
 #### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Sagargupta16/farm-stack-aws-ecs.git
-cd farm-stack-aws-ecs
+git clone https://github.com/Sagargupta16/container-pipeline.git
+cd container-pipeline
 ```
 
 #### 2. Backend setup
@@ -396,7 +396,7 @@ The pipeline does all three steps for you.
 ## Project Structure
 
 ```
-farm-stack-aws-ecs/
+container-pipeline/
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml          # Lint, test (MongoDB service), client build on every push/PR

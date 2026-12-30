@@ -22,7 +22,7 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="farm-stack-aws-ecs", lifespan=lifespan)
+app = FastAPI(title="Container Pipeline", lifespan=lifespan)
 
 app.include_router(health_routes.router)
 app.include_router(blog_routes.router)
