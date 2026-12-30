@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.5.5] - 2026-12-30
+
+### Changed
+
+- Repository renamed from `farm-stack-aws-ecs` to `container-pipeline`, and the project is now called Container Pipeline, after its subject: the pipeline that takes one container from a commit to Amazon ECS. GitHub redirects the old URL. README title, badge, clone commands and tree, the FastAPI app title and the OIDC trust policy follow it. The trust policy's `sub` condition is now `repo:Sagargupta16/container-pipeline:environment:production`; a deploy role created from the old template needs the same change in IAM, or `deploy.yml` can no longer assume it. AWS resource names (`devops-aws-farm`) are unchanged
+
+### Fixed
+
+- The README link to the pipeline figure pointed at the heading of two names ago
+
 ## [1.5.4] - 2026-10-24
 
 ### Security
