@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.6] - 2027-01-01
+
+### Security
+
+- `main.yml`: four jobs (tests, frontend build, SonarQube scan, publish) no longer ask for `packages: write`. Nothing in them publishes to GitHub Packages, so their token is now read-only
+
 ## [1.5.5] - 2026-12-30
 
 ### Changed
