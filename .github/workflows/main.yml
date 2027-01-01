@@ -151,7 +151,6 @@ jobs:
     needs: linting-and-formatting
     permissions:
       contents: read
-      packages: write
     services:
       mongodb:
         image: mongo:9.0
@@ -198,7 +197,6 @@ jobs:
     needs: [Linting-node]
     permissions:
       contents: read
-      packages: write
     steps:
       - name: Checkout code repository
         uses: actions/checkout@v7
@@ -224,7 +222,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
     steps:
       - name: Checkout code repository
         uses: actions/checkout@v7
@@ -267,7 +264,6 @@ jobs:
     if: ${{ vars.DEPLOY_ENABLED == 'true' }}  # demo: skipped unless repo variable DEPLOY_ENABLED=true
     permissions:
       contents: read
-      packages: write
       # id-token: write  # uncomment with the AWS steps below: OIDC needs it, no access keys are stored
     steps:
       - name: Checkout code repository
